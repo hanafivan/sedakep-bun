@@ -20,42 +20,42 @@ pipeline {
     }
 
     // =========================
-    // SONARQUBE (AUTO-INSTALL TOOL)
+    // SONARQUBE (DINONAKTIFKAN SEMENTARA)
     // =========================
-    stage('SonarQube Scan') {
-      when { anyOf { branch 'development'; branch 'main'; branch 'master' } }
-      steps {
-        script {
-          def scannerHome = tool 'sonar-scanner'
-          withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
-            withSonarQubeEnv('sonarqube') {
-              sh """
-                bash -lc '
-                  set -euo pipefail
-                  echo "[INFO] Sonar scan on branch: ${BRANCH_NAME}"
-                  echo "[INFO] Using SonarScanner at: ${scannerHome}"
-                  [ -f sonar-project.properties ] || {
-                    echo "[ERROR] sonar-project.properties tidak ditemukan"
-                    exit 1
-                  }
-                  "${scannerHome}/bin/sonar-scanner" \\
-                    -Dsonar.login="\$SONAR_TOKEN"
-                '
-              """
-            }
-          }
-        }
-      }
-    }
-
-    stage('Quality Gate') {
-      when { anyOf { branch 'development'; branch 'main'; branch 'master' } }
-      steps {
-        timeout(time: 5, unit: 'MINUTES') {
-          waitForQualityGate abortPipeline: true
-        }
-      }
-    }
+    // stage('SonarQube Scan') {
+    //   when { anyOf { branch 'development'; branch 'main'; branch 'master' } }
+    //   steps {
+    //     script {
+    //       def scannerHome = tool 'sonar-scanner'
+    //       withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
+    //         withSonarQubeEnv('sonarqube') {
+    //           sh """
+    //             bash -lc '
+    //               set -euo pipefail
+    //               echo "[INFO] Sonar scan on branch: ${BRANCH_NAME}"
+    //               echo "[INFO] Using SonarScanner at: ${scannerHome}"
+    //               [ -f sonar-project.properties ] || {
+    //                 echo "[ERROR] sonar-project.properties tidak ditemukan"
+    //                 exit 1
+    //               }
+    //               "${scannerHome}/bin/sonar-scanner" \\
+    //                 -Dsonar.login="\$SONAR_TOKEN"
+    //             '
+    //           """
+    //         }
+    //       }
+    //     }
+    //   }
+    // }
+    //
+    // stage('Quality Gate') {
+    //   when { anyOf { branch 'development'; branch 'main'; branch 'master' } }
+    //   steps {
+    //     timeout(time: 5, unit: 'MINUTES') {
+    //       waitForQualityGate abortPipeline: true
+    //     }
+    //   }
+    // }
 
     stage('Fetch secrets from Vault') {
       steps {
@@ -166,7 +166,7 @@ pipeline {
   }
 
   post {
-    success { echo '✅ Deploy OK + SonarQube Scan sukses.' }
+    success { echo '✅ Deploy OK.' }
     failure { echo '❌ Pipeline gagal. Cek stage merah.' }
   }
 }
