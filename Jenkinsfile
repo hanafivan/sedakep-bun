@@ -157,7 +157,8 @@ pipeline {
                 exit 1
               fi
 
-              if docker exec "$CID" bun -e "if (!process.env.PORT) process.exit(1); fetch(\`http://localhost:\${process.env.PORT}/health\`).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" 2>/dev/null; then
+              CONTAINER_PORT=$(docker exec "$CID" printenv PORT 2>/dev/null || true)
+              if [ -n "$CONTAINER_PORT" ] && docker exec "$CID" bun -e "fetch(process.argv[1]).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" "http://localhost:${CONTAINER_PORT}/health" 2>/dev/null; then
                 HEALTHY=true
                 break
               fi
