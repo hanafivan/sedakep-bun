@@ -143,20 +143,34 @@ pipeline {
         sh '''
           bash -lc '
             set -euo pipefail
-            sleep 4
             export HOST_PWD="$(pwd)"
             CID=$(${COMPOSE} --project-directory "$HOST_PWD" -p ${COMPOSE_PRJ} -f docker-compose.yml ps -q app)
             if [ -z "$CID" ]; then
               echo "[ERROR] app container tidak ditemukan"; exit 1
             fi
-            if [ "$(docker inspect -f "{{.State.Running}}" "$CID" 2>/dev/null)" != "true" ]; then
-              echo "[ERROR] app tidak running"; exit 1
-            fi
 
-            # Healthcheck langsung ke endpoint Bun /health
-            docker exec "$CID" bun -e "fetch('http://localhost:' + (process.env.PORT || 3000) + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" || {
-              echo "[ERROR] Healthcheck endpoint /health gagal"; exit 1;
-            }
+            HEALTHY=false
+            for i in $(seq 1 10); do
+              if [ "$(docker inspect -f "{{.State.Running}}" "$CID" 2>/dev/null)" != "true" ]; then
+                echo "[ERROR] app tidak running (berhenti saat startup)"
+                docker logs --tail=50 "$CID" || true
+                exit 1
+              fi
+
+              if docker exec "$CID" bun -e "fetch(\`http://localhost:\${process.env.PORT || 3000}/health\`).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" 2>/dev/null; then
+                HEALTHY=true
+                break
+              fi
+
+              echo "[INFO] Menunggu server siap... ($i/10)"
+              sleep 2
+            done
+
+            if [ "$HEALTHY" != "true" ]; then
+              echo "[ERROR] Healthcheck endpoint /health gagal"
+              docker logs --tail=50 "$CID" || true
+              exit 1
+            fi
 
             echo "[OK] app running and healthy (CID=$CID)"
           '
