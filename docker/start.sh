@@ -19,6 +19,11 @@ if [ "${RUN_SCHEDULER:-false}" = "true" ]; then
   bun run scheduler &
 fi
 
+if [ -z "${PORT:-}" ]; then
+  echo "[error] PORT wajib diisi di environment (.env)"
+  exit 1
+fi
+
 # Jalankan Bun API sebagai PID 1 (menerima sinyal OS langsung untuk graceful shutdown)
-echo "[init] Menjalankan Bun server pada port ${PORT:-3000}..."
+echo "[init] Menjalankan Bun server pada port ${PORT}..."
 exec bun run api/index.ts

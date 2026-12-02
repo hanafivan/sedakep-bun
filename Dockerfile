@@ -40,12 +40,9 @@ COPY --from=web-builder /app/web/dist ./web/dist
 COPY docker/start.sh ./docker/start.sh
 RUN chmod +x ./docker/start.sh && mkdir -p storage
 
-# Port aplikasi
-EXPOSE 3000
-
-# Healthcheck native via Bun (tanpa butuh curl / paket tambahan)
+# Healthcheck native via Bun (menggunakan PORT dari environment)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD bun -e "fetch('http://localhost:' + (process.env.PORT || 3000) + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+  CMD bun -e "if (!process.env.PORT) process.exit(1); fetch('http://localhost:' + process.env.PORT + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 # Jalankan startup script
 CMD ["/app/docker/start.sh"]
